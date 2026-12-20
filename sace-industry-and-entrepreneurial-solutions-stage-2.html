@@ -235,6 +235,50 @@ q("RS2-06","Resource Study: resources and issues",3,"written","A selected compon
 ];
 }
 
+function getProgress(key){return saved.answers&&saved.answers[key]?saved.answers[key]:{}}
+function keyFor(seed,item){return String(seed)+"|"+item.id}
+function objectiveCount(list){var n=0;for(var i=0;i<list.length;i++)if(list[i].type!=="written")n++;return n}
+function generateQuestions(seed,count,topic,type,status){
+var bank=makeBank(seed),r=rngFor("set|"+seed+"|"+topic+"|"+type+"|"+count);
+var available=bank.filter(function(item){if(topic!=="all"&&item.topic!==topic)return false;if(type!=="all"&&item.type!==type)return false;var rec=getProgress(keyFor(seed,item));if(status==="new"&&rec.attempted)return false;if(status==="attempted"&&!rec.attempted)return false;if(status==="correct"&&rec.correct!==true)return false;return true});
+if(!available.length){available=bank.filter(function(item){return(topic==="all"||item.topic===topic)&&(type==="all"||item.type===type)})}
+return shuffle(r,available).slice(0,Math.min(Number(count)||12,available.length))
+}
+function fillTopicSelectors(){var ids=["filter-topic","builder-topic"];ids.forEach(function(id){var el=document.getElementById(id);TOPICS.forEach(function(t){var o=document.createElement("option");o.value=t;o.textContent=t;el.appendChild(o)})})}
+function escAttr(s){return escapeHtml(s).replace(/\n/g," ")}
+function showToast(msg){var el=document.getElementById("toast");el.textContent=msg;el.classList.remove("hidden");clearTimeout(showToast.timer);showToast.timer=setTimeout(function(){el.classList.add("hidden")},2600)}
+function setScreen(name){state.screen=name;document.querySelectorAll(".screen[data-screen]").forEach(function(el){el.classList.toggle("hidden",el.getAttribute("data-screen")!==name)});document.querySelectorAll(".nav-btn[data-view]").forEach(function(el){var active=el.getAttribute("data-view")===name;el.classList.toggle("active",active);el.setAttribute("aria-current",active?"page":"false")});if(name==="teacher")renderDiagnostics();if(name==="complex")renderComplex();if(name==="assessment")renderAssessment();saveSettings();window.scrollTo({top:0,behavior:"smooth"})}
+function saveSettings(){saved.settings={screen:state.screen,seed:state.seed,practiceCount:document.getElementById("practice-count").value,topic:document.getElementById("filter-topic").value,type:document.getElementById("filter-type").value,status:document.getElementById("filter-status").value,complexSeed:state.complexSeed,assessmentSeed:document.getElementById("assessment-seed").value,assessmentType:document.getElementById("assessment-type").value,questionIndex:state.index,builder:state.builder};writeStore()}
+function updateProgress(){var answers=saved.answers||{},n=0,correct=0;Object.keys(answers).forEach(function(k){if(answers[k].attempted)n++;if(answers[k].correct===true)correct++});document.getElementById("progress-count").textContent=String(n);document.getElementById("progress-copy").textContent="question responses recorded";document.getElementById("progress-detail").textContent=correct+" objective answers correct · drafts saved on this device";document.getElementById("progress-bar-fill").style.width=Math.min(100,n*3)+"%"}
+function renderQuestion(){
+var host=document.getElementById("practice-question");if(!state.questions.length){host.innerHTML='<p>No questions match this filter. Try another topic or progress filter.</p>';return}
+state.index=Math.max(0,Math.min(state.index,state.questions.length-1));var item=state.questions[state.index],key=keyFor(state.seed,item),rec=getProgress(key);
+var html='<div class="question-top"><div class="question-meta"><span class="question-id">'+escapeHtml(item.id)+'</span><span class="tag">'+escapeHtml(item.topic)+'</span><span class="tag gray">Difficulty '+item.diff+'</span></div><span class="tag gold">'+(item.type==="mcq"?"Multiple choice":item.type==="number"?"Calculation":"Written response")+'</span></div><h3>'+escapeHtml(item.prompt)+'</h3>';
+if(item.type==="mcq"){html+='<div class="choice-list">';item.choices.forEach(function(choice,i){html+='<label class="choice"><input type="radio" name="practice-choice" value="'+i+'" '+(String(rec.value)===String(i)?"checked":"")+'><span>'+escapeHtml(choice)+'</span></label>'});html+='</div><button class="btn primary" id="check-answer" type="button">'+(rec.attempted?"Check again":"Check answer")+'</button>'}
+else if(item.type==="number"){html+='<label for="numeric-response" class="small"><strong>Your answer</strong></label><div><input class="numeric-answer" id="numeric-response" inputmode="decimal" autocomplete="off" value="'+escAttr(rec.value||"")+'" aria-describedby="unit-hint"><span class="unit-hint" id="unit-hint">Answer in '+escapeHtml(item.unit)+'. Enter the number only.</span></div><div class="action-row" style="margin-top:10px"><button class="btn primary" id="check-answer" type="button">'+(rec.attempted?"Check again":"Check answer")+'</button></div>'}
+else{html+='<label for="written-response" class="small"><strong>Your thinking</strong> <span class="muted">(saved on this device)</span></label><textarea class="answer-area" id="written-response" placeholder="Explain your reasoning in your own words...">'+escapeHtml(rec.value||"")+'</textarea><div class="rating-row"><label for="self-rating">Self-review</label><select id="self-rating"><option value="">Choose a reflection</option><option value="developing" '+(rec.rating==="developing"?"selected":"")+'>I need more practice</option><option value="partial" '+(rec.rating==="partial"?"selected":"")+'>I have some of the evidence</option><option value="ready" '+(rec.rating==="ready"?"selected":"")+'>I can explain and support it</option></select></div><p class="micro muted">Self-review is not a SACE mark or grade.</p>'}
+if(rec.feedback){html+='<div class="feedback '+(rec.correct===true?"good":"retry")+'" role="status">'+escapeHtml(rec.feedback)+'</div>'}
+html+='<details class="guide"><summary><strong>'+(item.type==="written"?"Indicative response guide":item.type==="number"?"Worked solution":"Answer and reasoning")+'</strong></summary>';
+if(item.type==="written"){html+='<ul>'+item.guide.map(function(line){return"<li>"+escapeHtml(line)+"</li>"}).join("")+'</ul><p>Use your school’s current outline and LAP for the exact performance expectations.</p>'}
+else{html+='<div class="worked">'+escapeHtml(item.explain)+'</div>'}
+html+='</details>';
+host.innerHTML=html;
+var check=document.getElementById("check-answer");if(check)check.addEventListener("click",checkCurrentAnswer);
+var written=document.getElementById("written-response");if(written)written.addEventListener("input",function(){var old=getProgress(key);old.value=written.value;old.attempted=written.value.trim().length>0;old.correct=null;saved.answers=saved.answers||{};saved.answers[key]=old;writeStore()});
+var rating=document.getElementById("self-rating");if(rating)rating.addEventListener("change",function(){var old=getProgress(key);old.rating=rating.value;old.attempted=old.attempted||!!(old.value&&old.value.trim());saved.answers=saved.answers||{};saved.answers[key]=old;writeStore()});
+document.getElementById("question-position").textContent="Question "+(state.index+1)+" of "+state.questions.length;
+document.getElementById("set-badge").textContent="Set "+state.seed;
+document.getElementById("set-topic-badge").textContent=document.getElementById("filter-topic").value==="all"?"All topics":document.getElementById("filter-topic").value;
+document.getElementById("set-summary").textContent=state.questions.length+" questions · "+objectiveCount(state.questions)+" objectively marked";
+}
+function checkCurrentAnswer(){
+var item=state.questions[state.index],key=keyFor(state.seed,item),rec=getProgress(key),correct=false,value="",feedback="";
+if(item.type==="mcq"){var selected=document.querySelector('input[name="practice-choice"]:checked');if(!selected){showToast("Choose an answer first.");return}value=selected.value;correct=Number(value)===item.answer;feedback=correct?"Correct. "+item.explain:"Not quite. "+item.explain}
+else{var input=document.getElementById("numeric-response");value=input.value.trim();if(!value){showToast("Enter a number first.");return}var n=Number(value.replace(",", "."));if(!Number.isFinite(n)){feedback="Enter a numeric value. The worked solution is available below.";correct=false}else{correct=Math.abs(n-item.answer)<=item.tolerance;feedback=correct?"Correct within the accepted tolerance. "+item.explain:"Not within the accepted tolerance. "+item.explain}}
+rec.value=value;rec.attempted=true;rec.correct=correct;rec.feedback=feedback;saved.answers=saved.answers||{};saved.answers[key]=rec;writeStore();renderQuestion()
+}
+function generatePractice(seed){state.seed=String(seed||"IES-2027-A").trim();if(!state.seed)state.seed="IES-2027-A";state.index=0;state.questions=generateQuestions(state.seed,document.getElementById("practice-count").value,document.getElementById("filter-topic").value,document.getElementById("filter-type").value,document.getElementById("filter-status").value);document.getElementById("practice-seed").value=state.seed;renderQuestion();saveSettings()}
+function saveDraft(key,value){saved.drafts=saved.drafts||{};saved.drafts[key]=value;writeStore()}
 var COMPLEX=[
 {title:"Prototype-to-production decision",context:"A product solves a clear workplace problem in prototype form. Assembly is inconsistent, a supplier offers CNC production, and the team needs to retain the user benefit while meeting time, cost and quality constraints."},
 {title:"Resource selection for a portable workstation",context:"A small enterprise is developing a portable workstation accessory. Two candidate materials behave differently under load, moisture and repeated assembly. The design team has limited time to test and must justify a choice."},
