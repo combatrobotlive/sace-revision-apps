@@ -216,6 +216,7 @@ return bank
 }
 function getProgress(key){return saved.answers&&saved.answers[key]?saved.answers[key]:{}}
 function keyFor(seed,item){return String(seed)+"|"+item.id}
+function objectiveCount(list){var n=0;for(var i=0;i<list.length;i++)if(list[i].type!=="written")n++;return n}
 function generateQuestions(seed,count,topic,type,status){
 var bank=makeBank(seed),r=rngFor("set|"+seed+"|"+topic+"|"+type+"|"+count);
 var available=bank.filter(function(item){if(topic!=="all"&&item.topic!==topic)return false;if(type!=="all"&&item.type!==type)return false;var rec=getProgress(keyFor(seed,item));if(status==="new"&&rec.attempted)return false;if(status==="attempted"&&!rec.attempted)return false;if(status==="correct"&&rec.correct!==true)return false;return true});
