@@ -34,7 +34,7 @@ if(t===3&&level==='complex'&&k===1)out(`A ${a} kg trolley moving at ${b} m/s col
 if(t===4&&level==='simple'&&k===0)out(`A wave has frequency ${a} Hz and wavelength ${b} m. Find its speed.`,a*b,'m/s',`v = fλ = ${a} × ${b}`);
 if(t===4&&level==='simple'&&k===1)out(`A wave has period ${a} s. Find its frequency.`,1/a,'Hz',`f = 1/T = 1/${a}`);
 if(t===4&&level==='complex'&&k===0)out(`A wave travels at ${a*b} m/s with frequency ${a} Hz. Find its wavelength.`,b,'m',`λ = v/f = ${a*b}/${a}`);
-if(t===4&&level==='complex'&&k===1)out(`A pulse travels ${a*b*2} m to a reflecting boundary and back at ${a} m/s. How long does the complete journey take?`,4*b,'s',`Total distance = 2 × ${a*b*2} m; t = distance/speed = ${a*b*4}/${a}`);
+if(t===4&&level==='complex'&&k===1)out(`A pulse travels towards a reflecting boundary ${a*b*2} m away, then returns to its starting point. Its speed is ${a} m/s. How long does the complete journey take?`,4*b,'s',`Total distance = 2 × ${a*b*2} m; t = distance/speed = ${a*b*4}/${a}`);
 if(t===5&&level==='simple'&&k===0)out(`An atom has ${a+b} nucleons and ${a} protons. How many neutrons does it have?`,b,'neutrons',`Neutrons = mass number − atomic number = ${a+b} − ${a}`);
 if(t===5&&level==='simple'&&k===1)out(`A sample initially has ${a*16} g of a radioisotope. Estimate the remaining amount after one half-life.`,a*8,'g',`Remaining mass = initial mass × ½ = ${a*16}/2`);
 if(t===5&&level==='complex'&&k===0)out(`A radioisotope sample starts at ${a*16} g. Its half-life is ${b} hours. Estimate the mass after ${3*b} hours.`,a*2,'g',`${3*b}/${b} = 3 half-lives; remaining mass = ${a*16} × (½)³`);
